@@ -47,3 +47,6 @@ INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status, cr
     (3, 4,  120.00,  3.60,  123.60, 'PENDING',   now() - interval '20 minutes'), -- recent, not stuck
     (3, 4,   45.50,  2.00,   47.50, 'FAILED',    now() - interval '10 hours'),
     (3, 4,  999.99, 30.00, 1029.99, 'PENDING',   date_trunc('month', now()) - interval '20 days'); -- stuck since last month
+
+-- Sample rows were never updated after creation, so make updated_at match.
+UPDATE transfers SET updated_at = created_at;
