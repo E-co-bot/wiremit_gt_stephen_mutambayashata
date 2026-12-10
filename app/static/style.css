@@ -24,9 +24,8 @@ body { margin: 0; }
   display: flex; align-items: center; justify-content: space-between;
   max-width: 1120px; margin: 0 auto; padding: 22px 24px;
 }
-.brand { display: flex; align-items: center; gap: 10px; }
-.logo { height: 30px; }
-.wordmark { font-weight: 900; font-size: 1.6rem; letter-spacing: 0.06em; color: var(--green); }
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo { height: 46px; }
 .tag {
   font-size: 0.8rem; font-weight: 700; color: var(--deep);
   border: 1.5px solid var(--deep); border-radius: 99px; padding: 4px 12px;

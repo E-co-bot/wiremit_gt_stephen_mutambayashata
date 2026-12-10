@@ -147,4 +147,4 @@ Everything in the brief is done. With more time I would add:
 5. **A transfer status history table** (who changed what, when) for auditing, plus endpoints or a worker for the PENDING → PAID/FAILED transitions.
 6. **Structured logging and metrics** (request ids, latency, count of stuck PENDING transfers from query (a)).
 7. A linter/formatter (ruff) in CI.
-8. **Browser tests** for the web page (e.g. Playwright) in CI, and a proper Wiremit logo (drop it at `app/static/logo.svg` and the header shows it).
+8. **Browser tests** for the web page (e.g. Playwright) in CI.
