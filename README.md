@@ -11,7 +11,12 @@ cp .env.example .env          # then set DB_PASSWORD to anything you like
 docker compose up --build
 ```
 
-This starts PostgreSQL, loads `db/schema.sql` and `db/seed.sql`, and starts the API on <http://localhost:8000> once the database is healthy. Interactive API docs: <http://localhost:8000/docs>.
+This starts PostgreSQL, loads `db/schema.sql` and `db/seed.sql`, and starts the API on port 8000 once the database is healthy.
+
+- **Web page:** <http://localhost:8000/> to create, view, filter and cancel transfers
+- **Interactive API docs:** <http://localhost:8000/docs>
+
+![The transfers web page](docs/web-page.png)
 
 ```bash
 curl localhost:8000/health
@@ -62,11 +67,12 @@ db/seed.sql          Sample data: 4 customers, 5 recipients, 12 transfers
 db/queries.sql       The three reporting queries (Task 1)
 app/fees.py          The fixed fee calculation (Task 2)
 app/main.py          FastAPI app: endpoints and error handling (Task 3)
+app/static/          Web page: index.html, style.css, app.js (focus area)
 app/schemas.py       Request/response models and input validation
 app/repository.py    Every SQL statement the API runs
 app/db.py            Connection pool
 app/config.py        Settings from environment variables
-tests/               Unit tests (fees) and API tests (real database)
+tests/               Unit tests (fees), API tests and web-support tests (real database)
 Dockerfile, docker-compose.yml, .env.example, .github/workflows/ci.yml   (Task 4)
 ```
 
@@ -79,6 +85,14 @@ Dockerfile, docker-compose.yml, .env.example, .github/workflows/ci.yml   (Task 4
 | `GET /transfers/{id}` | 200 | 404 not found, 400 non-numeric id |
 | `PATCH /transfers/{id}/cancel` | 200 with the cancelled transfer | 409 if not PENDING, 404 not found |
 | `GET /customers/{id}/transfers[?status=]` | 200, newest first | 404 unknown customer, 400 unknown status |
+
+Extra read-only endpoints used by the web page:
+
+| Endpoint | Returns |
+|---|---|
+| `GET /customers` | All customers (id, name), alphabetical |
+| `GET /customers/{id}/recipients` | That customer's saved recipients; 404 unknown customer |
+| `GET /fees?amount=66.67` | Fee preview `{amount, fee, total}` without saving anything; 400 invalid amount |
 
 Errors always look like `{"error": "message"}`; validation errors add a `details` list such as `[{"field": "amount", "message": "amount must be between 10.00 and 1000.00 USD"}]`.
 
@@ -104,13 +118,23 @@ A transfer looks like:
 
 ## Where I chose to focus, and why
 
-**Backend: a clean, well-validated API with thorough tests.** The API is the largest part of the brief (35 marks) and is where most of the behaviour lives, so that's where I spent my extra time:
+**Web: a simple page that uses the API to create and view transfers.** <!-- TODO Stephen: replace this sentence with your own reason in 1-2 sentences --> I enjoy building the part people actually see and use, and a page makes it easy to show that the whole service works end to end.
 
-- Validation at two levels: pydantic checks the request shape and gives field-level 400 messages, and PostgreSQL constraints (amount range, allowed statuses, `total = amount + fee`, and a composite foreign key that makes "recipient belongs to customer" impossible to break) protect the data even if the API has a bug.
-- Cancelling is one atomic `UPDATE ... WHERE status = 'PENDING'`, so a cancel can't overwrite a transfer that was paid at the same moment.
-- 55 tests: the fee table from the brief plus rounding edge cases, and API tests for every endpoint against a real PostgreSQL database (happy paths, 11 kinds of invalid input, ownership checks, 404/409 cases, and the health check with the database down).
+The page is at `/` and is served by the same FastAPI app, so `docker compose up` starts everything. It is plain HTML, CSS and JavaScript (`app/static/`), with no framework and no build step, so there is nothing extra to install and every line is easy to follow. It lets you:
 
-The other tasks are done to a working level: the schema has suitable constraints and indexes, and Docker/CI start the whole stack with one command and run the tests on every push.
+- pick a customer and one of their saved recipients, type an amount and **see the fee and total live** before sending;
+- send the transfer and see the API's own error messages (e.g. amount out of range) right under the form;
+- see the customer's transfers newest first, **filter by status**, and **cancel** PENDING ones;
+- look up any transfer by id; a badge shows whether the API and database are healthy.
+
+Decisions worth noting:
+
+- **No money maths in the browser.** JavaScript numbers are floats, so the fee preview calls `GET /fees`, which uses the same `Decimal` code as `POST /transfers`. The amount is sent to the API as a string.
+- **Safe rendering.** Names from the database are inserted with `textContent`, never `innerHTML`, so they can't inject HTML or scripts.
+- **Small UX details:** the fee preview waits 300 ms after typing stops (one request, not one per key), the Send button is disabled while a request is in flight (no double submits), and the layout stacks on phone screens.
+- To support the page I added three small read-only endpoints (customers, recipients, fee quote), with tests.
+
+The other tasks are done to a working level and beyond: the schema enforces the business rules with constraints, the API validates every input (68 automated tests against a real PostgreSQL database), and Docker/CI start the whole stack with one command and run the tests on every push.
 
 ## Not finished / what I would do next
 
@@ -123,3 +147,4 @@ Everything in the brief is done. With more time I would add:
 5. **A transfer status history table** (who changed what, when) for auditing, plus endpoints or a worker for the PENDING → PAID/FAILED transitions.
 6. **Structured logging and metrics** (request ids, latency, count of stuck PENDING transfers from query (a)).
 7. A linter/formatter (ruff) in CI.
+8. **Browser tests** for the web page (e.g. Playwright) in CI, and a proper Wiremit logo (drop it at `app/static/logo.svg` and the header shows it).
