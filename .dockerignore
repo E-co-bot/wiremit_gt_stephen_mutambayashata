@@ -1,0 +1,10 @@
+# Keep the build context small and never copy local secrets into images.
+.git
+.github
+.env
+**/__pycache__
+.pytest_cache
+venv
+.venv
+tests
+docs
