@@ -1,0 +1,80 @@
+# Runs on every push (any branch) and on pull requests.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Tests (pytest + PostgreSQL)
+    runs-on: ubuntu-latest
+
+    # A throwaway PostgreSQL for the tests, reachable on localhost:5432.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: wiremit_test
+          POSTGRES_USER: wiremit
+          POSTGRES_PASSWORD: ci-only-password  # not a real secret: CI-only database
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wiremit"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: wiremit
+      DB_PASSWORD: ci-only-password
+      TEST_DB_NAME: wiremit_test
+      PGPASSWORD: ci-only-password  # for psql below
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Check the SQL files run cleanly
+        run: |
+          psql -h localhost -U wiremit -d wiremit_test -v ON_ERROR_STOP=1 -q \
+            -f db/schema.sql -f db/seed.sql -f db/queries.sql
+
+      - name: Run tests
+        run: pytest -v
+
+  docker:
+    name: Docker compose smoke test
+    runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: ci-only-password  # not a real secret
+      DB_PORT: 5432
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start the stack
+        # --wait blocks until every container reports healthy.
+        run: docker compose up --build --detach --wait
+
+      - name: Check the API answers
+        run: |
+          curl --fail --silent localhost:8000/health
+          curl --fail --silent localhost:8000/transfers/1
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
