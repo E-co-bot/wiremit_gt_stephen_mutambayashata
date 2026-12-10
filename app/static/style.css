@@ -118,3 +118,10 @@ footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 8p
   .hero { grid-template-columns: 1fr; }
   h1 { font-size: 2.3rem; }
 }
+
+/* Grid items default to "min-width: auto", which lets the wide table
+   stretch the whole page on phones. 0 lets them shrink; the table then
+   scrolls inside .table-wrap instead. */
+main > *, .hero > * { min-width: 0; }
+.topbar { flex-wrap: wrap; gap: 12px; }
+.tag, .health { white-space: nowrap; }
