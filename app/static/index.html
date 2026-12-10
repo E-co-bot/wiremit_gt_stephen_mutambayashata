@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WIREMIT GT Dev Stephen · Transfers</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:,"> <!-- no favicon: avoids a 404 in the console -->
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <!-- Optional: put Wiremit's logo at app/static/logo.svg and it shows
+           here; if the file is missing the image removes itself. -->
+      <img src="/logo.svg" alt="Wiremit" class="logo" onerror="this.remove()">
+      <span class="wordmark">WIREMIT</span>
+      <span class="tag">GT Dev · Stephen</span>
+    </div>
+    <!-- Filled by app.js from GET /health -->
+    <span id="health" class="health">Checking API…</span>
+  </header>
+
+  <main>
+    <!-- Top: intro + customer picker on the left, send card on the right -->
+    <section class="hero">
+      <div class="intro">
+        <h1>Send money home,<br><span class="accent">simply.</span></h1>
+        <p class="lead">Pick a customer, choose one of their saved recipients and send
+          between $10 and $1,000. Wiremit charges 3% (minimum $2.00).</p>
+
+        <label for="customer">Sending as</label>
+        <select id="customer"></select>
+
+        <!-- Look up any transfer (GET /transfers/{id}) -->
+        <form id="lookup-form" class="lookup-form">
+          <label for="lookup-id">Find a transfer</label>
+          <div class="row">
+            <input id="lookup-id" type="text" inputmode="numeric" placeholder="Transfer id, e.g. 5" autocomplete="off">
+            <button type="submit" class="btn-outline">Find</button>
+          </div>
+        </form>
+        <pre id="lookup-result" class="lookup"></pre>
+      </div>
+
+      <!-- Create a transfer (POST /transfers) -->
+      <form id="transfer-form" class="send-card" novalidate>
+        <div class="send-head">
+          <span class="currency">USD</span>
+          <span class="muted">New transfer</span>
+        </div>
+
+        <label for="recipient">Recipient</label>
+        <select id="recipient" required></select>
+
+        <label for="amount">Amount</label>
+        <div class="amount-wrap">
+          <span>$</span>
+          <input id="amount" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" required>
+        </div>
+
+        <!-- Fee preview, from GET /fees?amount=... -->
+        <p id="quote" class="quote" aria-live="polite">Fee and total appear here.</p>
+
+        <button type="submit" class="btn-lime">Send transfer</button>
+        <p id="form-message" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <!-- The customer's transfers (GET /customers/{id}/transfers) -->
+    <section class="card">
+      <div class="row spread">
+        <div>
+          <span class="pill">Transfers</span>
+          <h2>Newest first</h2>
+        </div>
+        <label class="inline">Status
+          <select id="status-filter">
+            <option value="">All</option>
+            <option>PENDING</option>
+            <option>PAID</option>
+            <option>FAILED</option>
+            <option>CANCELLED</option>
+          </select>
+        </label>
+      </div>
+      <p id="list-message" class="message" role="status"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Recipient</th><th class="num">Amount</th><th class="num">Fee</th>
+              <th class="num">Total</th><th>Status</th><th>Created</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="transfers"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>Wiremit graduate trainee take-home · FastAPI + PostgreSQL</footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
