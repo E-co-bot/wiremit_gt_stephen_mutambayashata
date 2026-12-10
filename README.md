@@ -118,7 +118,7 @@ A transfer looks like:
 
 ## Where I chose to focus, and why
 
-**Web: a simple page that uses the API to create and view transfers.** <!-- TODO Stephen: replace this sentence with your own reason in 1-2 sentences --> I enjoy building the part people actually see and use, and a page makes it easy to show that the whole service works end to end.
+**Web: a simple page that uses the API to create and view transfers.** I enjoy building the part people actually see and use, and a page makes it easy to show that the whole service works end to end.
 
 The page is at `/` and is served by the same FastAPI app, so `docker compose up` starts everything. It is plain HTML, CSS and JavaScript (`app/static/`), with no framework and no build step, so there is nothing extra to install and every line is easy to follow. It lets you:
 
