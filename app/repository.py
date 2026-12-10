@@ -21,6 +21,25 @@ def customer_exists(conn: psycopg.Connection, customer_id: int) -> bool:
     return row is not None
 
 
+def list_customers(conn: psycopg.Connection) -> list[dict]:
+    return conn.execute(
+        "SELECT id, full_name FROM customers ORDER BY full_name"
+    ).fetchall()
+
+
+def list_recipients(conn: psycopg.Connection, customer_id: int) -> list[dict]:
+    """The recipients a customer has saved, alphabetically."""
+    return conn.execute(
+        """
+        SELECT id, customer_id, full_name, country
+        FROM recipients
+        WHERE customer_id = %s
+        ORDER BY full_name
+        """,
+        (customer_id,),
+    ).fetchall()
+
+
 def get_recipient_owner(conn: psycopg.Connection, recipient_id: int) -> int | None:
     """Return the id of the customer who saved this recipient, or None."""
     row = conn.execute(

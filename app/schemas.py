@@ -21,6 +21,18 @@ CENT = Decimal("0.01")
 Id = Annotated[StrictInt, Field(gt=0)]
 
 
+def check_amount(value: Decimal) -> Decimal:
+    """Shared amount rule, used by POST /transfers and GET /fees.
+
+    Raises ValueError with a message the client can show as-is.
+    """
+    if value != value.quantize(CENT):
+        raise ValueError("amount must have at most 2 decimal places (whole cents)")
+    if not MIN_AMOUNT <= value <= MAX_AMOUNT:
+        raise ValueError("amount must be between 10.00 and 1000.00 USD")
+    return value.quantize(CENT)  # store as e.g. 50.00, not 50
+
+
 class TransferStatus(str, Enum):
     PENDING = "PENDING"
     PAID = "PAID"
@@ -52,11 +64,7 @@ class TransferCreate(CamelModel):
     @field_validator("amount")
     @classmethod
     def amount_in_range_and_whole_cents(cls, value: Decimal) -> Decimal:
-        if value != value.quantize(CENT):
-            raise ValueError("amount must have at most 2 decimal places (whole cents)")
-        if not MIN_AMOUNT <= value <= MAX_AMOUNT:
-            raise ValueError("amount must be between 10.00 and 1000.00 USD")
-        return value.quantize(CENT)  # store as e.g. 50.00, not 50
+        return check_amount(value)
 
 
 class Transfer(CamelModel):
@@ -72,3 +80,24 @@ class Transfer(CamelModel):
     status: TransferStatus
     created_at: datetime
     updated_at: datetime
+
+
+class Customer(CamelModel):
+    id: int
+    full_name: str
+
+
+class Recipient(CamelModel):
+    id: int
+    customer_id: int
+    full_name: str
+    country: str
+
+
+class FeeQuote(CamelModel):
+    """What a transfer of this amount would cost (nothing is saved)."""
+
+    amount: Decimal
+    fee: Decimal
+    total: Decimal
+    currency: str = "USD"

@@ -4,18 +4,32 @@ Run locally with:  uvicorn app.main:app --reload
 """
 
 from contextlib import asynccontextmanager
+from decimal import Decimal
+from pathlib import Path
 
 import psycopg
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg_pool import PoolTimeout
 
 from app import repository
 from app.config import Settings, load_settings
 from app.db import create_pool, get_conn
 from app.fees import calculate_fee
-from app.schemas import Transfer, TransferCreate, TransferStatus
+from app.schemas import (
+    Customer,
+    FeeQuote,
+    Recipient,
+    Transfer,
+    TransferCreate,
+    TransferStatus,
+    check_amount,
+)
+
+# The web page (index.html, app.js, style.css) lives next to this file.
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 class ApiError(Exception):
@@ -138,6 +152,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return repository.list_customer_transfers(
             conn, customer_id, status.value if status else None
         )
+
+    # ------------------------------------------------------------------
+    # Small read-only endpoints that the web page uses to fill its forms
+    # ------------------------------------------------------------------
+
+    @app.get("/customers", response_model=list[Customer])
+    def list_customers(conn=Depends(get_conn)):
+        return repository.list_customers(conn)
+
+    @app.get("/customers/{customer_id}/recipients", response_model=list[Recipient])
+    def list_recipients(customer_id: int, conn=Depends(get_conn)):
+        if not repository.customer_exists(conn, customer_id):
+            raise ApiError(404, f"Customer {customer_id} not found")
+        return repository.list_recipients(conn, customer_id)
+
+    @app.get("/fees", response_model=FeeQuote)
+    def quote_fee(amount: Decimal):
+        """Fee preview for the web page, e.g. /fees?amount=66.67.
+
+        The page asks the server instead of doing the maths in
+        JavaScript, so there is only ONE fee implementation (app/fees.py)
+        and JavaScript's float numbers never touch money.
+        """
+        try:
+            amount = check_amount(amount)
+        except ValueError as error:
+            raise ApiError(400, str(error))
+        fee = calculate_fee(amount)
+        return {"amount": amount, "fee": fee, "total": amount + fee}
+
+    # ------------------------------------------------------------------
+    # The web page. Mounted LAST so the API routes above take priority;
+    # anything else under / is served from app/static (html=True makes
+    # / return index.html).
+    # ------------------------------------------------------------------
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
 
     return app
 
