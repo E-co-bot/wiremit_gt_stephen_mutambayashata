@@ -11,6 +11,10 @@ class Settings:
     db_name: str
     db_user: str
     db_password: str
+    # Hosted databases (Neon, Supabase...) hand out one URL such as
+    # postgresql://user:pass@host/db?sslmode=require. If DATABASE_URL is
+    # set it wins over the separate DB_* values.
+    database_url: str | None = None
 
     @property
     def conninfo(self) -> str:
@@ -19,6 +23,8 @@ class Settings:
         connect_timeout makes a dead database fail fast (2 s) instead of
         hanging, which keeps GET /health responsive.
         """
+        if self.database_url:
+            return self.database_url
         return (
             f"host={self.db_host} port={self.db_port} dbname={self.db_name} "
             f"user={self.db_user} password={self.db_password} connect_timeout=2"
@@ -37,4 +43,5 @@ def load_settings() -> Settings:
         db_name=os.getenv("DB_NAME", "wiremit"),
         db_user=os.getenv("DB_USER", "wiremit"),
         db_password=os.getenv("DB_PASSWORD", "wiremit"),
+        database_url=os.getenv("DATABASE_URL") or None,
     )

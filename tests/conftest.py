@@ -22,8 +22,12 @@ DB_DIR = Path(__file__).resolve().parent.parent / "db"
 @pytest.fixture(scope="session")
 def test_settings():
     # Same DB_* variables as the app, but always the test database name.
+    # DATABASE_URL is ignored on purpose: it may point at a real hosted
+    # database, and these tests wipe whatever database they use.
     return dataclasses.replace(
-        load_settings(), db_name=os.getenv("TEST_DB_NAME", "wiremit_test")
+        load_settings(),
+        db_name=os.getenv("TEST_DB_NAME", "wiremit_test"),
+        database_url=None,
     )
 
 
