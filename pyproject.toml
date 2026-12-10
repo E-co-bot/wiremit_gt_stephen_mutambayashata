@@ -1,2 +1,7 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Vercel: after installing dependencies, create the tables and sample
+# data in the hosted database if it is still empty (see app/init_db.py).
+[tool.vercel.scripts]
+build = "python -m app.init_db"
